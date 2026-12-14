@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Риболовний таймер</title>
+<meta name="claude:search" content="Риболовний таймер на 4 канали (T1-T4), схожий на фізичний LCD-таймер. Відраховує час від закидання коропових годівниць і подає сигнал, коли час перезакидати. Час задається кнопками H, M, S, 10M, 5M, 10S. Темний корпус із сірим LCD-екраном і кольоровими світлодіодами.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<style>
+:root{--page:#0b0c0d;--body:#17181a;--body2:#232427;--lcd:#b7bfaa;--lcd-ink:#1b1f17;--btn:#6d717a;--btn-top:#80848d;--ink:#f1f2f4;--red:#e5262b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root{--page:#0b0c0d}}
+:root[data-theme="light"]{--page:#d9dbde}
+*,*:before,*:after{box-sizing:inherit}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{display:flex;justify-content:center;padding:10px}
+.dev{width:100%;max-width:430px;background:linear-gradient(160deg,var(--body2),var(--body) 60%);border-radius:30px;padding:16px 14px 18px;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+.top{display:flex;gap:10px;align-items:stretch}
+.lcd{flex:1;background:var(--lcd);border:5px solid #aeb2b6;border-radius:6px;box-shadow:inset 0 0 0 2px #50545a,inset 0 4px 14px rgba(0,0,0,.35);color:var(--lcd-ink);overflow:hidden;position:relative}
+.sp{position:absolute;top:3px;left:6px;font-size:16px;z-index:2;cursor:pointer;padding:2px 4px}
+.row{height:84px;border-top:2px solid rgba(27,31,23,.7);position:relative;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 0 8px;cursor:pointer}
+.row:first-of-type{border-top:0}
+.lbl{position:absolute;left:5px;bottom:3px;font-size:15px;font-weight:700;padding:0 4px;border-radius:2px}
+.sel .lbl{background:var(--lcd-ink);color:var(--lcd)}
+.info{position:absolute;left:34px;bottom:4px;font-size:13px;letter-spacing:.2px;opacity:.85;white-space:nowrap}
+.big{font-family:"Share Tech Mono",ui-monospace,monospace;font-size:62px;line-height:1;font-weight:700;letter-spacing:-1px;transform:translateY(-6px)}
+.sec{font-family:"Share Tech Mono",ui-monospace,monospace;font-size:28px;font-weight:700;margin-left:4px;transform:translateY(5px)}
+.row.alarm{animation:inv .6s steps(1) infinite}
+@keyframes inv{50%{background:var(--lcd-ink);color:var(--lcd)}}
+.row.alarm.sel .lbl{outline:1px solid currentColor}
+.row.pause .big,.row.pause .sec{animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:.25}}
+.side{width:84px;display:flex;flex-direction:column}
+.cell{height:86px;display:flex;align-items:center;justify-content:space-between}
+.cell:first-child{margin-top:5px}
+.led{width:12px;height:38px;border-radius:7px;background:var(--c);opacity:.28;transition:opacity .2s,box-shadow .2s}
+.led.run{opacity:1;box-shadow:0 0 14px 3px var(--c)}
+.led.alarm{animation:ledb .4s steps(1) infinite}
+@keyframes ledb{0%{opacity:1;box-shadow:0 0 18px 5px var(--c)}50%{opacity:.15;box-shadow:none}}
+.btn{border:0;font:inherit;color:var(--ink);font-weight:700;background:linear-gradient(180deg,var(--btn-top),var(--btn));box-shadow:0 4px 0 #3b3e44,0 7px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25);cursor:pointer;transition:transform .05s,box-shadow .05s;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3b3e44,0 2px 4px rgba(0,0,0,.5)}
+.tb{width:58px;height:58px;border-radius:50%;font-size:22px}
+.tb.sel{outline:3px solid #cfd3d9;outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;margin:22px 4px 0 2px;width:calc(100% - 84px - 10px)}
+.k{height:54px;border-radius:15px;font-size:22px}
+.reset{font-size:19px}
+.st{grid-column:1 / -1;height:62px;border-radius:15px;font-size:28px;background:linear-gradient(180deg,#f0474b,var(--red));box-shadow:0 5px 0 #8f1418,0 9px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.st:active{box-shadow:0 1px 0 #8f1418}
+.bottom{display:flex;gap:12px;align-items:flex-start}
+.keys .st{grid-column:span 2}
+.hint{margin:16px 6px 0;font-size:14px;line-height:1.3;color:#8d9097}
+@media (prefers-reduced-motion:reduce){.row.alarm,.led.alarm,.row.pause .big,.row.pause .sec{animation:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Share+Tech+Mono&display=swap">
+</head>
+<body>
+<div class="dev" id="dev">
+  <div class="top">
+    <div class="lcd" id="lcd"><span class="sp" id="mute" role="button" aria-label="Звук">🔊</span></div>
+    <div class="side" id="side"></div>
+  </div>
+  <div class="keys">
+    <button class="btn k" data-a="H">H</button><button class="btn k" data-a="M">M</button><button class="btn k" data-a="S">S</button>
+    <button class="btn k" data-a="10M">10M</button><button class="btn k" data-a="5M">5M</button><button class="btn k" data-a="10S">10S</button>
+    <button class="btn k reset" data-a="RESET">RESET</button><button class="btn k st" data-a="ST">ST/SP</button>
+  </div>
+  <p class="hint">Виберіть таймер (T1–T4), задайте час кнопками H / M / S і натисніть ST/SP — це момент закидання. Коли час вийде, лунає сигнал: натисніть T-кнопку цього таймера, щоб перезакинути з тим самим часом. RESET зупиняє таймер, повторно — обнуляє час.</p>
+</div>
+<script>
+(function(){
+var COLORS=['#2f6bff','#2fe04a','#ffc21a','#ff5a2a'],FREQ=[784,880,988,1175],KEY='fishtimer_v1';
+var S=null;
+function def(){return {sel:0,mute:false,t:[0,1,2,3].map(function(){return {preset:3600,st:'idle',end:0,rem:0,cast:0}})}}
+try{S=JSON.parse(localStorage.getItem(KEY));if(!S||!S.t||S.t.length!==4)S=null}catch(e){S=null}
+if(!S)S=def();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var lcd=document.getElementById('lcd'),side=document.getElementById('side'),rows=[],leds=[],tbs=[];
+for(var i=0;i<4;i++){(function(i){
+  var r=document.createElement('div');r.className='row';
+  r.innerHTML='<span class="lbl">T'+(i+1)+'</span><span class="info"></span><span class="big"></span><span class="sec"></span>';
+  r.addEventListener('click',function(){pick(i)});lcd.appendChild(r);rows.push(r);
+  var c=document.createElement('div');c.className='cell';
+  var l=document.createElement('div');l.className='led';l.style.setProperty('--c',COLORS[i]);
+  var b=document.createElement('button');b.className='btn tb';b.textContent='T'+(i+1);
+  b.addEventListener('click',function(){tpress(i)});
+  c.appendChild(l);c.appendChild(b);side.appendChild(c);leds.push(l);tbs.push(b);
+})(i)}
+function p2(n){return (n<10?'0':'')+n}
+function hm(ts){var d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function parts(sec){sec=Math.max(0,Math.ceil(sec));return {h:Math.floor(sec/3600),m:Math.floor(sec%3600/60),s:sec%60}}
+function render(){
+  var now=Date.now();
+  for(var i=0;i<4;i++){
+    var t=S.t[i],r=rows[i],sec,info;
+    if(t.st==='run')sec=(t.end-now)/1000;else if(t.st==='pause')sec=t.rem/1000;else if(t.st==='alarm')sec=0;else sec=t.preset;
+    var p=parts(sec);
+    r.querySelector('.big').textContent=p2(p.h)+':'+p2(p.m);
+    r.querySelector('.sec').textContent=p2(p.s);
+    if(t.st==='idle'){var q=parts(t.preset);info='задано'}
+    else if(t.st==='alarm'){var o=Math.floor((now-t.end)/1000);info='ПЕРЕЗАКИНУТИ +'+p2(Math.floor(o/60))+':'+p2(o%60)}
+    else info='закинуто '+hm(t.cast);
+    r.querySelector('.info').textContent=info;
+    r.className='row '+(t.st==='alarm'?'alarm ':'')+(t.st==='pause'?'pause ':'')+(S.sel===i?'sel':'');
+    leds[i].className='led'+(t.st==='run'||t.st==='pause'?' run':'')+(t.st==='alarm'?' alarm':'');
+    tbs[i].className='btn tb'+(S.sel===i?' sel':'');
+  }
+  document.getElementById('mute').textContent=S.mute?'🔇':'🔊';
+}
+/* audio */
+var ac=null;
+function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function beep(f,at){if(!ac||S.mute)return;var o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;
+  var t0=ac.currentTime+at;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.01);g.gain.setValueAtTime(.18,t0+.14);g.gain.linearRampToValueAtTime(0,t0+.17);
+  o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+.2)}
+var lastA=0;
+function alarmTick(now){
+  var al=[];for(var i=0;i<4;i++)if(S.t[i].st==='alarm')al.push(i);
+  if(!al.length){lastA=0;return}
+  if(now-lastA>1400){lastA=now;al.forEach(function(i){for(var k=0;k<3;k++)beep(FREQ[i],k*.22)});
+    try{navigator.vibrate&&navigator.vibrate([200,100,200,100,200])}catch(e){}}
+}
+/* wake lock */
+var wl=null;
+function wake(){var any=S.t.some(function(t){return t.st==='run'||t.st==='alarm'});
+  try{if(any&&!wl&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}
+  else if(!any&&wl){wl.release();wl=null}}catch(e){}}
+/* logic */
+function pick(i){S.sel=i;save();render()}
+function start(i){var t=S.t[i],now=Date.now();
+  if(t.st==='pause'){t.end=now+t.rem;t.st='run'}
+  else{if(t.preset<=0)return;t.cast=now;t.end=now+t.preset*1000;t.st='run'}}
+function tpress(i){unlock();var t=S.t[i];S.sel=i;if(t.st==='alarm')start(i);save();render();wake()}
+function stsp(){unlock();var i=S.sel,t=S.t[i],now=Date.now();
+  if(t.st==='run'){t.rem=Math.max(0,t.end-now);t.st='pause'}
+  else start(i);
+  save();render();wake()}
+function reset(){unlock();var t=S.t[S.sel];
+  if(t.st==='idle')t.preset=0;else t.st='idle';
+  save();render();wake()}
+function add(a){unlock();var t=S.t[S.sel];if(t.st!=='idle')return;
+  var p=parts(t.preset),h=p.h,m=p.m,s=p.s;
+  if(a==='H')h=(h+1)%100;else if(a==='M')m=(m+1)%60;else if(a==='S')s=(s+1)%60;
+  else if(a==='10M')m=(m+10)%60;else if(a==='5M')m=(m+5)%60;else if(a==='10S')s=(s+10)%60;
+  t.preset=h*3600+m*60+s;save();render()}
+document.querySelector('.keys').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a');
+  if(a==='ST')stsp();else if(a==='RESET')reset();else add(a)});
+document.getElementById('mute').addEventListener('click',function(){unlock();S.mute=!S.mute;save();render()});
+document.addEventListener('pointerdown',unlock,{once:true});
+function tick(){var now=Date.now(),ch=false;
+  for(var i=0;i<4;i++){var t=S.t[i];if(t.st==='run'&&now>=t.end){t.st='alarm';ch=true}}
+  if(ch){save();wake()}
+  alarmTick(now);render()}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){wake();tick()}});
+setInterval(tick,250);tick();wake();
+})();
+</script>
+</body>
+</html>
