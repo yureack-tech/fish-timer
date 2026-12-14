@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Риболовний таймер",
-  "short_name": "Таймер",
+  "name": "Короповий таймер",
+  "short_name": "Короп таймер",
   "description": "Таймер на 4 канали для коропових годівниць: сигналізує, коли час перезакидати.",
   "lang": "uk",
   "start_url": "./",
@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
